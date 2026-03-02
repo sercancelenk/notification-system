@@ -1,0 +1,29 @@
+# AWS EKS Cluster - Terraform veya eksctl ile oluşturulabilir
+# Bu dosya referans için eksctl örnek konfigürasyonudur
+
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: notification-system-cluster
+  region: eu-west-1
+  version: "1.31"
+
+managedNodeGroups:
+  - name: ng-general
+    instanceType: t3.medium
+    desiredCapacity: 2
+    minSize: 1
+    maxSize: 5
+    volumeSize: 50
+    privateNetworking: true
+    iam:
+      withAddonPolicies:
+        albIngress: true
+        cloudWatch: true
+
+# Opsiyonel: Fargate profile (serverless)
+# fargateProfiles:
+#   - name: fp-default
+#     selectors:
+#       - namespace: notification-system

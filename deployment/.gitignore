@@ -1,0 +1,5 @@
+# Secrets - asla commit etmeyin
+secret-db.yaml
+*-secret.yaml
+*.pem
+*.p8

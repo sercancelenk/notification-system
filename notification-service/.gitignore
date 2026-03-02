@@ -1,0 +1,6 @@
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+src/main/resources/firebase/service-account.json
+# Firebase credentials - application.yml.example'dan kopyala
+src/main/resources/application.yml

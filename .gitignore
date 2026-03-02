@@ -1,0 +1,34 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.cursor/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+**/firebase/service-account.json
+*.env
+.env
+
+# Logs
+*.log
+logs/
+
+# Build
+out/
+bin/
+target/
+
+# Kotlin / JVM
+.kotlin/
+*.hprof

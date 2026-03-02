@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: notification-system
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - service.yaml
+  - deployment.yaml
+  - hpa.yaml
+  # ingress.yaml - AWS ALB için, certificate-arn güncelleyip ekleyin
+
+# secret-db.yaml: secret-db.yaml.template'dan kopyalayıp doldurun, sonra resources'a ekleyin
+
+images:
+  - name: notification-service
+    newName: YOUR_ECR_REGISTRY/notification-service
+    newTag: latest

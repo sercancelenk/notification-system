@@ -1,0 +1,9 @@
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+local.properties
+*.apk
+*.ipa
+*.aab
+google-services.json
+*.hprof
