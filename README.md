@@ -170,6 +170,8 @@ notification-test-app/
    - Token otomatik olarak backend'e `test-user-1` kullanıcısı olarak kaydedilecek
    - Status: **"Registered with backend (user: test-user-1)"** yazmalı
 
+![Android uygulama ekranı](docs/images/android-screenshot.png)
+
 ### Adım 7: Push Test Et
 
 1. Swagger UI'ı aç: http://localhost:8080/swagger-ui/index.html
@@ -278,44 +280,150 @@ APNs olmadan uygulama çalışır; sadece gerçek cihazda push gelmez.
 
 ---
 
-## API Kullanımı
+## Backend API Dokümantasyonu
 
-### Device Token Kaydet
+**Base URL:** `http://localhost:8080`  
+**Swagger UI:** http://localhost:8080/swagger-ui/index.html
+
+### Devices API (`/api/v1/devices`)
+
+#### Cihaz Token Kaydet
+
+| Method | Endpoint | Açıklama |
+|--------|----------|----------|
+| `POST` | `/api/v1/devices` | FCM token kaydı |
+
+**Request Body:**
+```json
+{
+  "userId": "user-123",
+  "token": "fcm-device-token-string",
+  "platform": "ANDROID"
+}
+```
+
+| Alan | Tip | Zorunlu | Açıklama |
+|------|-----|---------|----------|
+| userId | string | ✓ | Kullanıcı ID |
+| token | string | ✓ | FCM device token |
+| platform | string | ✓ | `ANDROID` veya `IOS` |
+
+**Response (201):**
+```json
+{
+  "id": "uuid",
+  "userId": "user-123",
+  "token": "fcm-token...",
+  "platform": "ANDROID",
+  "active": true,
+  "createdAt": "2026-03-02T12:00:00Z"
+}
+```
+
+#### Cihaz Token Sil
+
+| Method | Endpoint | Açıklama |
+|--------|----------|----------|
+| `DELETE` | `/api/v1/devices/{token}` | Token kaydını siler |
+
+**Response:** 204 No Content
+
+---
+
+### Notifications API (`/api/v1/notifications`)
+
+#### Bildirim Gönder
+
+| Method | Endpoint | Açıklama |
+|--------|----------|----------|
+| `POST` | `/api/v1/notifications` | Push/SMS/Email bildirimi gönderir |
+
+**Request Body:**
+```json
+{
+  "channel": "PUSH",
+  "recipientId": "user-123",
+  "title": "Başlık",
+  "body": "Mesaj içeriği",
+  "imageUrl": "https://example.com/image.png",
+  "sound": "default",
+  "deepLink": "myapp://orders/123",
+  "data": {
+    "orderId": "123"
+  }
+}
+```
+
+| Alan | Tip | Zorunlu | Açıklama |
+|------|-----|---------|----------|
+| channel | string | ✓ | `PUSH`, `SMS`, `EMAIL` |
+| recipientId | string | ✓ | Hedef kullanıcı ID |
+| title | string | | Bildirim başlığı |
+| body | string | ✓ | Bildirim metni |
+| imageUrl | string | | Rich push için görsel URL |
+| sound | string | | Ses (`default` = sistem sesi) |
+| deepLink | string | | Tıklanınca açılacak URL |
+| data | object | | Ek key-value verisi |
+
+**Response (201):**
+```json
+{
+  "id": "uuid",
+  "channel": "PUSH",
+  "recipientId": "user-123",
+  "title": "Başlık",
+  "body": "Mesaj içeriği",
+  "imageUrl": "https://...",
+  "sound": "default",
+  "deepLink": "myapp://orders/123",
+  "data": {"orderId": "123"},
+  "status": "SENT",
+  "errorMessage": null,
+  "retryCount": 0,
+  "sentAt": "2026-03-02T12:00:00Z",
+  "deliveredAt": null,
+  "createdAt": "2026-03-02T12:00:00Z"
+}
+```
+
+#### Bildirim ID ile Sorgula
+
+| Method | Endpoint | Açıklama |
+|--------|----------|----------|
+| `GET` | `/api/v1/notifications/{id}` | Tek bildirim getirir |
+
+**Response (200):** NotificationResponseDto
+
+#### Kullanıcıya Göre Bildirimleri Listele
+
+| Method | Endpoint | Açıklama |
+|--------|----------|----------|
+| `GET` | `/api/v1/notifications?recipientId=...&page=...&size=...` | Sayfalı liste |
+
+| Parametre | Tip | Varsayılan | Açıklama |
+|-----------|-----|------------|----------|
+| recipientId | string | — | Zorunlu |
+| page | int | 0 | Sayfa numarası |
+| size | int | 20 | Sayfa boyutu |
+
+**Response (200):** Spring Page<NotificationResponseDto>
+
+---
+
+### Örnek cURL Komutları
 
 ```bash
+# Device kaydet
 curl -X POST http://localhost:8080/api/v1/devices \
   -H "Content-Type: application/json" \
-  -d '{
-    "userId": "user-123",
-    "token": "fcm-device-token",
-    "platform": "ANDROID"
-  }'
-```
+  -d '{"userId":"user-123","token":"fcm-token","platform":"ANDROID"}'
 
-### Rich Push Bildirim Gönder
-
-```bash
+# Bildirim gönder
 curl -X POST http://localhost:8080/api/v1/notifications \
   -H "Content-Type: application/json" \
-  -d '{
-    "channel": "PUSH",
-    "recipientId": "user-123",
-    "title": "Başlık",
-    "body": "Mesaj içeriği",
-    "imageUrl": "https://example.com/image.png",
-    "sound": "default",
-    "deepLink": "myapp://screen/123",
-    "data": {"key": "value"}
-  }'
-```
+  -d '{"channel":"PUSH","recipientId":"user-123","title":"Merhaba","body":"Test mesajı","imageUrl":"https://picsum.photos/512/256","sound":"default","deepLink":"myapp://test"}'
 
-### Bildirim Sorgula
-
-```bash
-# ID ile
-curl http://localhost:8080/api/v1/notifications/{id}
-
-# Kullanıcıya göre (sayfalı)
+# Bildirimleri listele
 curl "http://localhost:8080/api/v1/notifications?recipientId=user-123&page=0&size=20"
 ```
 
