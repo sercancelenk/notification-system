@@ -1,0 +1,41 @@
+name: iosApp
+options:
+  bundleIdPrefix: com.byzas
+  deploymentTarget:
+    iOS: "14.0"
+  xcodeVersion: "1500"
+
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: "11.0.0"
+
+targets:
+  iosApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: iosApp
+        excludes:
+          - "README.md"
+      - path: ../composeApp/src/iosMain/resources/GoogleService-Info.plist
+        buildPhase: resources
+    dependencies:
+      - framework: ../composeApp/build/bin/iosArm64/releaseFramework/ComposeApp.framework
+        embed: true
+      - package: Firebase
+        products:
+          - FirebaseCore
+          - FirebaseMessaging
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.byzas.pushdemo
+        INFOPLIST_FILE: iosApp/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_EMIT_LOC_STRINGS: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+    entitlements:
+      path: iosApp/iosApp.entitlements

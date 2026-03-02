@@ -223,6 +223,7 @@ Uygulama **FCM (Firebase Cloud Messaging)** kullanır. iOS'ta:
 ### Adım 1: Gereksinimler
 
 - **Mac** + **Xcode** (güncel sürüm)
+- **XcodeGen** — `brew install xcodegen` (Xcode projesi oluşturmak için)
 - **CocoaPods** — `sudo gem install cocoapods` veya `brew install cocoapods`
 - **iOS Simulator runtime** — Xcode → Settings → Platforms → iOS indir
 - **Apple Developer hesabı** — Sadece gerçek cihazda push için gerekli
@@ -236,52 +237,127 @@ Uygulama **FCM (Firebase Cloud Messaging)** kullanır. iOS'ta:
 
 ### Adım 3: GoogleService-Info.plist Yerleştir
 
+İndirdiğin dosyayı şu konuma kopyala:
+
 ```
 notification-test-app/composeApp/src/iosMain/resources/GoogleService-Info.plist
 ```
 
-### Adım 4: iOS Çalıştırma
+### Adım 4: Xcode Projesi Oluştur ve Çalıştır
 
-**A) Android Studio ile Simulator (önerilen başlangıç):**
+Proje **XcodeGen** ile oluşturulur. Manuel Xcode projesi oluşturmaya gerek yok.
 
-1. Android Studio → **File → Open** → `notification-test-app`
-2. Run configuration: **composeApp** → cihaz: **iosSimulatorArm64**
-3. **Run** — Uygulama açılır, FCM token alınır, backend'e kayıt yapılır
-4. Push gelmez (simulator kısıtlaması)
-
-**B) Gradle ile Framework Build (Xcode için):**
+#### 4a. Tek Komutla (Önerilen)
 
 ```bash
-cd notification-test-app
-./gradlew :composeApp:linkReleaseFrameworkIosArm64
+cd notification-test-app/iosApp
+chmod +x setup-and-open.sh
+./setup-and-open.sh
 ```
 
-Ön koşullar: CocoaPods kurulu, Xcode'ta iOS platformu indirilmiş.
+Bu script:
+1. ComposeApp framework'ü build eder (~2–3 dk)
+2. XcodeGen ile `iosApp.xcodeproj` oluşturur
+3. Xcode'u açar
 
-### Adım 5: APNs (Sadece Gerçek Cihazda Push İçin)
+#### 4b. Manuel Adımlar
+
+```bash
+# 1. Framework build
+cd notification-test-app
+./gradlew :composeApp:linkReleaseFrameworkIosArm64
+
+# 2. Xcode projesi oluştur
+cd iosApp
+xcodegen generate
+
+# 3. Xcode aç
+open iosApp.xcodeproj
+```
+
+### Adım 5: Xcode'da İlk Çalıştırma
+
+1. **Team seç:** Sol panel → **iosApp** target → **Signing & Capabilities** → **Team** dropdown'dan Apple hesabını seç (yoksa "Add Account" ile ekle)
+2. **Cihaz seç:** Üstteki cihaz menüsünden **iPhone 15** (veya başka simulator) veya bağlı gerçek iPhone
+3. **Çalıştır:** **Run** (▶) veya `⌘R`
+4. Uygulama açıldığında:
+   - Bildirim izni isteyecek → **Allow**
+   - FCM token alınacak ve ekranda görünecek
+   - Token backend'e `test-user-1` olarak kaydedilecek
+   - Status: **"Registered with backend (user: test-user-1)"** yazmalı
+
+> **Backend çalışıyor olmalı.** Önce `docker-compose up -d` veya `./gradlew bootRun` ile backend'i başlat.
+
+### Adım 6: Gerçek Cihazda Backend URL
+
+Simulator `localhost` kullanır. **Gerçek iPhone** kullanıyorsan backend'e erişemez — Mac IP gerekir:
+
+1. Mac'te **System Settings → Network** veya terminal: `ipconfig getifaddr en0`
+2. `composeApp/src/iosMain/kotlin/.../Platform.kt` dosyasında `getBackendBaseUrl()` fonksiyonunu düzenle:
+
+```kotlin
+// Gerçek cihaz için:
+return "http://192.168.1.XXX:8080"  // Mac IP'nizi yazın
+```
+
+3. Framework'ü yeniden build edin: `./gradlew :composeApp:linkReleaseFrameworkIosArm64`
+4. Xcode'da tekrar Run
+
+### Adım 7: APNs (Sadece Gerçek Cihazda Push İçin)
 
 Push bildirimi almak istiyorsan:
 
 1. developer.apple.com → **Keys** → APNs key oluştur, `.p8` indir
 2. Firebase Console → **Project Settings** → **Cloud Messaging** → APNs key yükle
-3. Xcode'da **Push Notifications** ve **Background Modes → Remote notifications** ekle
+3. Xcode projesinde **Push Notifications** ve **Background Modes → Remote notifications** zaten `iosApp.entitlements` ile ekli
 
 APNs olmadan uygulama çalışır; sadece gerçek cihazda push gelmez.
 
-### Adım 6: Backend URL
+### Adım 8: Push Test Et (Swagger)
 
-- **Simulator:** `http://localhost:8080` (Platform.kt iosMain'de varsayılan)
-- **Gerçek cihaz:** `Platform.kt` içinde `getBackendBaseUrl()` → Mac IP (`http://192.168.x.x:8080`) veya ngrok URL
+1. Swagger UI: http://localhost:8080/swagger-ui/index.html
+2. **POST /api/v1/notifications** → **Try it out**
+3. Request body (recipientId = `test-user-1`):
+
+```json
+{
+  "channel": "PUSH",
+  "recipientId": "test-user-1",
+  "title": "iOS Test",
+  "body": "Push bildirimi testi",
+  "imageUrl": "https://picsum.photos/512/256",
+  "sound": "default"
+}
+```
+
+4. **Execute** — Simulator'de push gelmez; gerçek cihazda (APNs ile) gelir.
+
+### iOS Dosya Yapısı
+
+```
+notification-test-app/iosApp/
+├── project.yml              # XcodeGen konfigürasyonu
+├── setup-and-open.sh        # Tek komutla kurulum
+├── iosApp/                  # Swift kaynakları
+│   ├── iOSApp.swift
+│   ├── AppDelegate.swift
+│   ├── Info.plist
+│   └── iosApp.entitlements  # Push Notifications
+└── iosApp.xcodeproj         # (xcodegen generate ile oluşur)
+```
 
 ### Sorun Giderme (iOS)
 
 | Sorun | Çözüm |
 |-------|-------|
+| XcodeGen bulunamıyor | `brew install xcodegen` |
 | CocoaPods bulunamıyor | `sudo gem install cocoapods` veya `brew install cocoapods` |
 | "generic/platform=iOS" hatası | Xcode → Settings → Platforms → iOS indir |
+| Framework bulunamadı | Önce `./gradlew :composeApp:linkReleaseFrameworkIosArm64` çalıştır |
 | Simulator'de push gelmiyor | Normal — gerçek cihaz + APNs gerekli |
 | Token alınamıyor | GoogleService-Info.plist doğru yerde mi? Bundle ID `com.byzas.pushdemo` |
-| Backend'e bağlanamıyor | Gerçek cihazda localhost yerine Mac IP kullan |
+| Backend'e bağlanamıyor | Gerçek cihazda `Platform.kt` → Mac IP kullan |
+| Signing hatası | Xcode → Signing & Capabilities → Team seç |
 
 ---
 
