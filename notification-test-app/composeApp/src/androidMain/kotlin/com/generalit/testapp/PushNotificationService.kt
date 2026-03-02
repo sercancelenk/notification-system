@@ -43,7 +43,7 @@ class PushNotificationService : FirebaseMessagingService() {
         )
         AppViewModelHolder.viewModel?.addNotification(item)
 
-        showNotification(title, body, imageUrl, deepLink)
+        showNotification(title, body, imageUrl, deepLink, sound)
     }
 
     override fun onNewToken(token: String) {
@@ -52,13 +52,19 @@ class PushNotificationService : FirebaseMessagingService() {
         AppViewModelHolder.viewModel?.updateToken(token)
     }
 
-    private fun showNotification(title: String, body: String, imageUrl: String?, deepLink: String?) {
+    private fun showNotification(title: String, body: String, imageUrl: String?, deepLink: String?, sound: String?) {
         val notificationBuilder = NotificationCompat.Builder(this, "push_notifications")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
             .setContentText(body)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
+
+        if (sound != null && sound != "default") {
+            val rawName = sound.substringBeforeLast(".").ifEmpty { sound }
+            val soundUri = Uri.parse("android.resource://$packageName/raw/$rawName")
+            notificationBuilder.setSound(soundUri)
+        }
 
         if (deepLink != null) {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)).apply {

@@ -361,7 +361,7 @@ APNs olmadan uygulama çalışır; sadece gerçek cihazda push gelmez.
 | title | string | | Bildirim başlığı |
 | body | string | ✓ | Bildirim metni |
 | imageUrl | string | | Rich push için görsel URL |
-| sound | string | | Ses (`default` = sistem sesi) |
+| sound | string | | Ses: `default` = sistem sesi. Özel ses için [aşağıya](#özel-bildirim-sesi) bakın. |
 | deepLink | string | | Tıklanınca açılacak URL |
 | data | object | | Ek key-value verisi |
 
@@ -407,6 +407,32 @@ APNs olmadan uygulama çalışır; sadece gerçek cihazda push gelmez.
 | size | int | 20 | Sayfa boyutu |
 
 **Response (200):** Spring Page<NotificationResponseDto>
+
+---
+
+### Özel Bildirim Sesi
+
+`default` yerine kendi ses dosyanızı kullanmak için:
+
+**Android:**
+1. Ses dosyasını (`.mp3`, `.wav` veya `.ogg`, max ~1MB) şu klasöre koyun:
+   ```
+   composeApp/src/androidMain/res/raw/
+   ```
+2. Dosya adı küçük harf, tire/alt çizgi ile (örn. `siparis_hazir.mp3`)
+3. API'de `sound` alanına **uzantısız** dosya adını yazın:
+   ```json
+   "sound": "siparis_hazir"
+   ```
+
+**iOS:**
+1. Ses dosyasını (`.caf`, `.aiff`, `.wav`; max ~30 sn) Xcode projesine ekleyin
+2. API'de `sound` alanına dosya adını yazın:
+   ```json
+   "sound": "siparis_hazir.caf"
+   ```
+
+**Örnek:** `notification_sound.mp3` → Android'de `"sound": "notification_sound"`
 
 ---
 
