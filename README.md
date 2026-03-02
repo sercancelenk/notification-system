@@ -8,16 +8,17 @@ Push, SMS ve Email bildirim servisi + Kotlin Multiplatform mobil test uygulamas�
 
 ## İçindekiler
 
-- [Proje Yapısı](#proje-yapısı)
-- [Backend Çalıştırma](#backend-çalıştırma)
+- [Proje Yapısı](#proje-yapisi)
+- [Backend Çalıştırma](#backend-calistirma)
 - [Deployment](#deployment)
-- [Mobil Uygulama - Android](#mobil-uygulama---android)
-- [Mobil Uygulama - iOS](#mobil-uygulama---ios)
-- [API Kullanımı](#api-kullanımı)
-- [Konfigürasyon](#konfigürasyon)
+- [Mobil Uygulama - Android](#mobil-uygulama-android)
+- [Mobil Uygulama - iOS](#mobil-uygulama-ios)
+- [Backend API Dokümantasyonu](#backend-api-dokumantasyonu)
+- [Konfigürasyon](#konfigurasyon)
 
 ---
 
+<a id="proje-yapisi"></a>
 ## Proje Yapısı
 
 ```
@@ -32,12 +33,14 @@ notification-system/
 └── prometheus.yml             # Prometheus scrape config
 ```
 
+<a id="deployment"></a>
 ### Deployment
 
 Production ortamına (Kubernetes, AWS EKS) deploy için **[DEPLOYMENT.md](DEPLOYMENT.md)** dokümanına bakın.
 
 ---
 
+<a id="backend-calistirma"></a>
 ## Backend Çalıştırma
 
 ### Adım 1: Gereksinimler
@@ -105,6 +108,7 @@ curl http://localhost:8080/actuator/health | jq
 
 ---
 
+<a id="mobil-uygulama-android"></a>
 ## Mobil Uygulama - Android
 
 ### Adım 1: Gereksinimler
@@ -206,6 +210,7 @@ notification-test-app/
 
 ---
 
+<a id="mobil-uygulama-ios"></a>
 ## Mobil Uygulama - iOS
 
 ### FCM ile iOS — APNs Opsiyonel
@@ -280,6 +285,7 @@ APNs olmadan uygulama çalışır; sadece gerçek cihazda push gelmez.
 
 ---
 
+<a id="backend-api-dokumantasyonu"></a>
 ## Backend API Dokümantasyonu
 
 **Base URL:** `http://localhost:8080`  
@@ -455,6 +461,7 @@ curl "http://localhost:8080/api/v1/notifications?recipientId=user-123&page=0&siz
 
 ---
 
+<a id="konfigurasyon"></a>
 ## Konfigürasyon
 
 ### Backend (application.yml)
