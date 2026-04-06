@@ -1,193 +1,191 @@
 # Notification System
 
-Push, SMS ve Email bildirim servisi + Kotlin Multiplatform mobil test uygulaması.
+Push, SMS, and Email notification service + Kotlin Multiplatform mobile test app.
 
-**FCM (Firebase Cloud Messaging)** ile Android ve iOS desteklenir. Android'de push tam çalışır; iOS'ta simulator'da token alınır, gerçek cihazda push için APNs key gerekir.
+**FCM (Firebase Cloud Messaging)** supports both Android and iOS. Push works fully on Android; on iOS, tokens can be obtained in the simulator, but an APNs key is required for push on a real device.
 
 ---
 
-## İçindekiler
+## Table of Contents
 
-- [Proje Yapısı](#proje-yapisi)
-- [Backend Çalıştırma](#backend-calistirma)
+- [Project Structure](#project-structure)
+- [Running the Backend](#running-the-backend)
 - [Deployment](#deployment)
-- [Mobil Uygulama - Android](#mobil-uygulama-android)
-- [Mobil Uygulama - iOS](#mobil-uygulama-ios)
-- [Backend API Dokümantasyonu](#backend-api-dokumantasyonu)
-- [Konfigürasyon](#konfigurasyon)
+- [Mobile App - Android](#mobile-app-android)
+- [Mobile App - iOS](#mobile-app-ios)
+- [Backend API Documentation](#backend-api-documentation)
+- [Configuration](#configuration)
 
 ---
 
-<a id="proje-yapisi"></a>
-## Proje Yapısı
+<a id="project-structure"></a>
+## Project Structure
 
 ```
 notification-system/
 ├── notification-service/      # Spring Boot backend (Java 21)
-├── notification-test-app/     # Kotlin Multiplatform mobil uygulama
-│   ├── composeApp/            # Shared + Android + iOS kod
+├── notification-test-app/     # Kotlin Multiplatform mobile app
+│   ├── composeApp/            # Shared + Android + iOS code
 │   └── iosApp/                # iOS Swift wrapper
 ├── deployment/                # K8s manifests, AWS configs
-├── docker-compose.yml         # PostgreSQL + Prometheus
-├── DEPLOYMENT.md              # Production deployment rehberi
-└── prometheus.yml             # Prometheus scrape config
+├── docker-compose.yml         # PostgreSQL
+├── DEPLOYMENT.md              # Production deployment guide
 ```
 
 <a id="deployment"></a>
 ### Deployment
 
-Production ortamına (Kubernetes, AWS EKS) deploy için **[DEPLOYMENT.md](DEPLOYMENT.md)** dokümanına bakın.
+For deploying to a production environment (Kubernetes, AWS EKS), see **[DEPLOYMENT.md](DEPLOYMENT.md)**.
 
 ---
 
-<a id="backend-calistirma"></a>
-## Backend Çalıştırma
+<a id="running-the-backend"></a>
+## Running the Backend
 
-### Adım 1: Gereksinimler
+### Step 1: Prerequisites
 
-- **Java 21** (SDKMAN, Homebrew veya Oracle JDK)
-- **Docker** (PostgreSQL için)
-- **Gradle 8.x** (proje wrapper ile gelir)
+- **Java 21** (SDKMAN, Homebrew, or Oracle JDK)
+- **Docker** (for PostgreSQL)
+- **Gradle 8.x** (comes with the project wrapper)
 
-Java sürümünü kontrol et:
+Check your Java version:
 ```bash
 java -version
-# openjdk version "21.x.x" olmalı
+# should be openjdk version "21.x.x"
 ```
 
-### Adım 2: Docker Compose ile Çalıştır (Önerilen)
+### Step 2: Run with Docker Compose (Recommended)
 
-Tüm servisleri (PostgreSQL + Backend + Prometheus) tek komutla başlat:
+Start all services (PostgreSQL + Backend) with a single command:
 
 ```bash
 cd notification-system
 docker-compose up -d
 ```
 
-İlk build birkaç dakika sürebilir. Başarılı başlangıçta:
+The first build may take a few minutes. On successful startup:
 
 ```
 notification-postgres    Up (healthy)
 notification-service    Up
-notification-prometheus Up
 ```
 
-**Sadece PostgreSQL ile yerel çalıştırma:**
+**Run locally with PostgreSQL only:**
 
 ```bash
 docker-compose up -d postgres
 cd notification-service && ./gradlew bootRun
 ```
 
-### Adım 3: Firebase Credential'ları
+### Step 3: Firebase Credentials
 
-Backend Firebase credential'larını `application.yml` üzerinden okur. Bu dosya güvenlik nedeniyle `.gitignore`'da — repo'da yok.
+The backend reads Firebase credentials from `application.yml`. This file is excluded from the repo via `.gitignore` for security reasons.
 
-**İlk kurulum:**
+**Initial setup:**
 ```bash
 cd notification-service/src/main/resources
 cp application.yml.example application.yml
-# application.yml içindeki fcm.apps.1.props bölümünü Firebase Console'dan indirdiğin service account JSON ile doldur
+# Fill in the fcm.apps.1.props section in application.yml
+# with the service account JSON downloaded from Firebase Console
 ```
 
-Production için environment variable veya secret manager kullanın.
+Use environment variables or a secret manager for production.
 
-### Adım 4: Doğrulama
+### Step 4: Verification
 
 | Endpoint | URL |
 |----------|-----|
 | **Swagger UI** | http://localhost:8080/swagger-ui/index.html |
 | **Health Check** | http://localhost:8080/actuator/health |
-| **Prometheus** | http://localhost:8080/actuator/prometheus |
 
 Health check:
 ```bash
 curl http://localhost:8080/actuator/health | jq
-# "status": "UP" olmalı
+# "status": "UP" expected
 ```
 
 ---
 
-<a id="mobil-uygulama-android"></a>
-## Mobil Uygulama - Android
+<a id="mobile-app-android"></a>
+## Mobile App - Android
 
-### Adım 1: Gereksinimler
+### Step 1: Prerequisites
 
-- **Android Studio** (Hedgehog / Ladybug veya üzeri)
-- **Firebase projesi** (backend ile aynı: `sercandemopush`)
+- **Android Studio** (Hedgehog / Ladybug or later)
+- **Firebase project** (same as backend: `sercandemopush`)
 
-### Adım 2: Firebase Console'da Android Uygulaması Ekle
+### Step 2: Add an Android App in Firebase Console
 
-1. https://console.firebase.google.com adresine git
-2. `sercandemopush` projesini seç (veya kendi projen)
-3. **Project Settings** (dişli ikonu) → **General** sekmesi
-4. **"Add app"** → **Android** ikonuna tıkla
-5. Bilgileri gir:
+1. Go to https://console.firebase.google.com
+2. Select the `sercandemopush` project (or your own)
+3. **Project Settings** (gear icon) → **General** tab
+4. Click **"Add app"** → **Android** icon
+5. Enter the details:
    - **Android package name:** `com.generalit.testapp`
-   - **App nickname:** Push Test App (isteğe bağlı)
-6. **Register app** butonuna bas
-7. **Download `google-services.json`** butonuna tıkla
+   - **App nickname:** Push Test App (optional)
+6. Click **Register app**
+7. Click **Download `google-services.json`**
 
-### Adım 3: google-services.json Dosyasını Yerleştir
+### Step 3: Place google-services.json
 
-İndirdiğin `google-services.json` dosyasını şu konuma kopyala:
+Copy the downloaded `google-services.json` file to:
 
 ```
 notification-test-app/composeApp/google-services.json
 ```
 
-Dizin yapısı:
+Directory structure:
 ```
 notification-test-app/
 └── composeApp/
-    ├── google-services.json   ← buraya
+    ├── google-services.json   ← here
     ├── build.gradle.kts
     └── src/
 ```
 
-### Adım 4: Android Studio'da Aç
+### Step 4: Open in Android Studio
 
-1. Android Studio'yu aç
-2. **File → Open** → `notification-test-app` klasörünü seç
-3. **Open** → Gradle sync'in bitmesini bekle
-4. Sorun çıkarsa: **File → Sync Project with Gradle Files**
+1. Open Android Studio
+2. **File → Open** → select the `notification-test-app` folder
+3. **Open** → wait for Gradle sync to complete
+4. If issues arise: **File → Sync Project with Gradle Files**
 
-> Proje `gradlew` ile gelir. Terminal'den: `./gradlew tasks`
+> The project includes `gradlew`. From terminal: `./gradlew tasks`
 
-### Adım 5: Emulator Seçimi
+### Step 5: Select an Emulator
 
-**Önemli:** Push notification alabilmek için emulator **Google Play Services** desteklemelidir.
+**Important:** The emulator must support **Google Play Services** to receive push notifications.
 
 1. **Tools → Device Manager**
-2. **Create Device** veya mevcut bir cihaz seç
-3. System Image: **"Google Play"** veya **"Google APIs"** etiketli bir image seç (örn. API 34, Pixel 7)
-4. "Google Play" olmayan "Google APIs" veya "AOSP" image'ları FCM desteklemez
+2. **Create Device** or select an existing one
+3. System Image: choose an image labeled **"Google Play"** or **"Google APIs"** (e.g. API 34, Pixel 7)
+4. Images without "Google Play" (plain "Google APIs" or "AOSP") do not support FCM
 
-### Adım 6: Uygulamayı Çalıştır
+### Step 6: Run the App
 
-1. **Backend'in çalıştığından emin ol** (localhost:8080)
-2. Emulator'ü başlat
-3. **Run** (yeşil play) butonuna bas veya `Shift+F10`
-4. Uygulama yüklendiğinde:
-   - Android 13+ ise **notification izni** isteyecek → **Allow** de
-   - FCM token alınacak ve ekranda görünecek
-   - Token otomatik olarak backend'e `test-user-1` kullanıcısı olarak kaydedilecek
-   - Status: **"Registered with backend (user: test-user-1)"** yazmalı
+1. **Make sure the backend is running** (localhost:8080)
+2. Start the emulator
+3. Click **Run** (green play) or press `Shift+F10`
+4. When the app loads:
+   - On Android 13+, it will request **notification permission** → click **Allow**
+   - An FCM token will be fetched and displayed on screen
+   - The token will be automatically registered with the backend as `test-user-1`
+   - Status should read: **"Registered with backend (user: test-user-1)"**
 
-![Android uygulama ekranı](docs/images/android-screenshot.png)
+![Android app screen](docs/images/android-screenshot.png)
 
-### Adım 7: Push Test Et
+### Step 7: Test Push
 
-1. Swagger UI'ı aç: http://localhost:8080/swagger-ui/index.html
-2. **POST /api/v1/notifications** endpoint'ini aç
+1. Open Swagger UI: http://localhost:8080/swagger-ui/index.html
+2. Open the **POST /api/v1/notifications** endpoint
 3. **Try it out** → Request body:
 
 ```json
 {
   "channel": "PUSH",
   "recipientId": "test-user-1",
-  "title": "Siparişiniz Hazır!",
-  "body": "Sipariş #123 teslimata çıktı",
+  "title": "Your Order is Ready!",
+  "body": "Order #123 is out for delivery",
   "imageUrl": "https://picsum.photos/512/256",
   "sound": "default",
   "deepLink": "myapp://orders/123",
@@ -197,57 +195,57 @@ notification-test-app/
 }
 ```
 
-4. **Execute** → Emulator'de push notification görünecek
+4. **Execute** → a push notification will appear on the emulator
 
-### Sorun Giderme (Android)
+### Troubleshooting (Android)
 
-| Sorun | Çözüm |
-|-------|-------|
-| "Token fetch failed" | Emulator'de Google Play Services yüklü mü kontrol et |
-| "Registration failed" | Backend çalışıyor mu? `curl http://localhost:8080/actuator/health` |
-| Push gelmiyor | `recipientId` = `test-user-1` olmalı (uygulama bu ID ile kayıt oluyor) |
-| google-services.json hatası | Dosya `composeApp/` içinde mi? Package name `com.generalit.testapp` ile eşleşiyor mu? |
+| Issue | Solution |
+|-------|----------|
+| "Token fetch failed" | Check that Google Play Services is installed on the emulator |
+| "Registration failed" | Is the backend running? `curl http://localhost:8080/actuator/health` |
+| No push received | `recipientId` must be `test-user-1` (the app registers with this ID) |
+| google-services.json error | Is the file inside `composeApp/`? Does the package name match `com.generalit.testapp`? |
 
 ---
 
-<a id="mobil-uygulama-ios"></a>
-## Mobil Uygulama - iOS
+<a id="mobile-app-ios"></a>
+## Mobile App - iOS
 
-### FCM ile iOS — APNs Opsiyonel
+### FCM on iOS — APNs Optional
 
-Uygulama **FCM (Firebase Cloud Messaging)** kullanır. iOS'ta:
+The app uses **FCM (Firebase Cloud Messaging)**. On iOS:
 
-- **Simulator:** FCM token alınabilir, backend'e kayıt yapılabilir. Push bildirimi **çalışmaz** (Apple kısıtlaması).
-- **Gerçek cihaz:** Push almak için **APNs key** Firebase'e yüklenmeli. APNs olmadan da uygulama çalışır, sadece push gelmez.
+- **Simulator:** FCM token can be obtained and registered with the backend. Push notifications **do not work** (Apple restriction).
+- **Real device:** An **APNs key** must be uploaded to Firebase to receive push. The app works without APNs; pushes just won't arrive.
 
-### Adım 1: Gereksinimler
+### Step 1: Prerequisites
 
-- **Mac** + **Xcode** (güncel sürüm)
-- **XcodeGen** — `brew install xcodegen` (Xcode projesi oluşturmak için)
-- **CocoaPods** — `sudo gem install cocoapods` veya `brew install cocoapods`
-- **iOS Simulator runtime** — Xcode → Settings → Platforms → iOS indir
-- **Apple Developer hesabı** — Sadece gerçek cihazda push için gerekli
+- **Mac** + **Xcode** (latest version)
+- **XcodeGen** — `brew install xcodegen` (to generate the Xcode project)
+- **CocoaPods** — `sudo gem install cocoapods` or `brew install cocoapods`
+- **iOS Simulator runtime** — Xcode → Settings → Platforms → download iOS
+- **Apple Developer account** — only required for push on a real device
 
-### Adım 2: Firebase Console'da iOS Uygulaması Ekle
+### Step 2: Add an iOS App in Firebase Console
 
-1. https://console.firebase.google.com → `sercandemopush` projesi
+1. https://console.firebase.google.com → `sercandemopush` project
 2. **Project Settings** → **Add app** → **iOS**
-3. **Bundle ID:** `com.byzas.pushdemo` (proje bu ID'yi kullanıyor)
+3. **Bundle ID:** `com.byzas.pushdemo` (used by the project)
 4. **Download `GoogleService-Info.plist`**
 
-### Adım 3: GoogleService-Info.plist Yerleştir
+### Step 3: Place GoogleService-Info.plist
 
-İndirdiğin dosyayı şu konuma kopyala:
+Copy the downloaded file to:
 
 ```
 notification-test-app/composeApp/src/iosMain/resources/GoogleService-Info.plist
 ```
 
-### Adım 4: Xcode Projesi Oluştur ve Çalıştır
+### Step 4: Generate the Xcode Project and Run
 
-Proje **XcodeGen** ile oluşturulur. Manuel Xcode projesi oluşturmaya gerek yok.
+The project uses **XcodeGen**. No need to create the Xcode project manually.
 
-#### 4a. Tek Komutla (Önerilen)
+#### 4a. One Command (Recommended)
 
 ```bash
 cd notification-test-app/iosApp
@@ -255,65 +253,65 @@ chmod +x setup-and-open.sh
 ./setup-and-open.sh
 ```
 
-Bu script:
-1. ComposeApp framework'ü build eder (~2–3 dk)
-2. XcodeGen ile `iosApp.xcodeproj` oluşturur
-3. Xcode'u açar
+This script:
+1. Builds the ComposeApp framework (~2–3 min)
+2. Generates `iosApp.xcodeproj` with XcodeGen
+3. Opens Xcode
 
-#### 4b. Manuel Adımlar
+#### 4b. Manual Steps
 
 ```bash
-# 1. Framework build
+# 1. Build the framework
 cd notification-test-app
 ./gradlew :composeApp:linkReleaseFrameworkIosArm64
 
-# 2. Xcode projesi oluştur
+# 2. Generate Xcode project
 cd iosApp
 xcodegen generate
 
-# 3. Xcode aç
+# 3. Open Xcode
 open iosApp.xcodeproj
 ```
 
-### Adım 5: Xcode'da İlk Çalıştırma
+### Step 5: First Run in Xcode
 
-1. **Team seç:** Sol panel → **iosApp** target → **Signing & Capabilities** → **Team** dropdown'dan Apple hesabını seç (yoksa "Add Account" ile ekle)
-2. **Cihaz seç:** Üstteki cihaz menüsünden **iPhone 15** (veya başka simulator) veya bağlı gerçek iPhone
-3. **Çalıştır:** **Run** (▶) veya `⌘R`
-4. Uygulama açıldığında:
-   - Bildirim izni isteyecek → **Allow**
-   - FCM token alınacak ve ekranda görünecek
-   - Token backend'e `test-user-1` olarak kaydedilecek
-   - Status: **"Registered with backend (user: test-user-1)"** yazmalı
+1. **Select Team:** Left panel → **iosApp** target → **Signing & Capabilities** → choose your Apple account from the **Team** dropdown (add it via "Add Account" if not present)
+2. **Select device:** Choose **iPhone 15** (or another simulator) or a connected real iPhone from the device menu
+3. **Run:** Click **Run** (▶) or press `⌘R`
+4. When the app opens:
+   - It will request notification permission → click **Allow**
+   - An FCM token will be fetched and shown on screen
+   - The token will be registered with the backend as `test-user-1`
+   - Status should read: **"Registered with backend (user: test-user-1)"**
 
-> **Backend çalışıyor olmalı.** Önce `docker-compose up -d` veya `./gradlew bootRun` ile backend'i başlat.
+> **The backend must be running.** Start it first with `docker-compose up -d` or `./gradlew bootRun`.
 
-### Adım 6: Gerçek Cihazda Backend URL
+### Step 6: Backend URL on a Real Device
 
-Simulator `localhost` kullanır. **Gerçek iPhone** kullanıyorsan backend'e erişemez — Mac IP gerekir:
+The simulator uses `localhost`. A **real iPhone** cannot reach the backend this way — you need the Mac's IP:
 
-1. Mac'te **System Settings → Network** veya terminal: `ipconfig getifaddr en0`
-2. `composeApp/src/iosMain/kotlin/.../Platform.kt` dosyasında `getBackendBaseUrl()` fonksiyonunu düzenle:
+1. On Mac: **System Settings → Network** or run: `ipconfig getifaddr en0`
+2. Edit the `getBackendBaseUrl()` function in `composeApp/src/iosMain/kotlin/.../Platform.kt`:
 
 ```kotlin
-// Gerçek cihaz için:
-return "http://192.168.1.XXX:8080"  // Mac IP'nizi yazın
+// For real device:
+return "http://192.168.1.XXX:8080"  // replace with your Mac's IP
 ```
 
-3. Framework'ü yeniden build edin: `./gradlew :composeApp:linkReleaseFrameworkIosArm64`
-4. Xcode'da tekrar Run
+3. Rebuild the framework: `./gradlew :composeApp:linkReleaseFrameworkIosArm64`
+4. Run again in Xcode
 
-### Adım 7: APNs (Sadece Gerçek Cihazda Push İçin)
+### Step 7: APNs (Only for Push on a Real Device)
 
-Push bildirimi almak istiyorsan:
+To receive push notifications:
 
-1. developer.apple.com → **Keys** → APNs key oluştur, `.p8` indir
-2. Firebase Console → **Project Settings** → **Cloud Messaging** → APNs key yükle
-3. Xcode projesinde **Push Notifications** ve **Background Modes → Remote notifications** zaten `iosApp.entitlements` ile ekli
+1. developer.apple.com → **Keys** → create an APNs key, download the `.p8` file
+2. Firebase Console → **Project Settings** → **Cloud Messaging** → upload the APNs key
+3. **Push Notifications** and **Background Modes → Remote notifications** are already configured in `iosApp.entitlements`
 
-APNs olmadan uygulama çalışır; sadece gerçek cihazda push gelmez.
+The app works without APNs; pushes simply won't arrive on a real device.
 
-### Adım 8: Push Test Et (Swagger)
+### Step 8: Test Push (Swagger)
 
 1. Swagger UI: http://localhost:8080/swagger-ui/index.html
 2. **POST /api/v1/notifications** → **Try it out**
@@ -324,56 +322,56 @@ APNs olmadan uygulama çalışır; sadece gerçek cihazda push gelmez.
   "channel": "PUSH",
   "recipientId": "test-user-1",
   "title": "iOS Test",
-  "body": "Push bildirimi testi",
+  "body": "Push notification test",
   "imageUrl": "https://picsum.photos/512/256",
   "sound": "default"
 }
 ```
 
-4. **Execute** — Simulator'de push gelmez; gerçek cihazda (APNs ile) gelir.
+4. **Execute** — push will not arrive on simulator; it will on a real device (with APNs).
 
-### iOS Dosya Yapısı
+### iOS File Structure
 
 ```
 notification-test-app/iosApp/
-├── project.yml              # XcodeGen konfigürasyonu
-├── setup-and-open.sh        # Tek komutla kurulum
-├── iosApp/                  # Swift kaynakları
+├── project.yml              # XcodeGen configuration
+├── setup-and-open.sh        # One-command setup
+├── iosApp/                  # Swift sources
 │   ├── iOSApp.swift
 │   ├── AppDelegate.swift
 │   ├── Info.plist
 │   └── iosApp.entitlements  # Push Notifications
-└── iosApp.xcodeproj         # (xcodegen generate ile oluşur)
+└── iosApp.xcodeproj         # (generated by xcodegen generate)
 ```
 
-### Sorun Giderme (iOS)
+### Troubleshooting (iOS)
 
-| Sorun | Çözüm |
-|-------|-------|
-| XcodeGen bulunamıyor | `brew install xcodegen` |
-| CocoaPods bulunamıyor | `sudo gem install cocoapods` veya `brew install cocoapods` |
-| "generic/platform=iOS" hatası | Xcode → Settings → Platforms → iOS indir |
-| Framework bulunamadı | Önce `./gradlew :composeApp:linkReleaseFrameworkIosArm64` çalıştır |
-| Simulator'de push gelmiyor | Normal — gerçek cihaz + APNs gerekli |
-| Token alınamıyor | GoogleService-Info.plist doğru yerde mi? Bundle ID `com.byzas.pushdemo` |
-| Backend'e bağlanamıyor | Gerçek cihazda `Platform.kt` → Mac IP kullan |
-| Signing hatası | Xcode → Signing & Capabilities → Team seç |
+| Issue | Solution |
+|-------|----------|
+| XcodeGen not found | `brew install xcodegen` |
+| CocoaPods not found | `sudo gem install cocoapods` or `brew install cocoapods` |
+| "generic/platform=iOS" error | Xcode → Settings → Platforms → download iOS |
+| Framework not found | Run `./gradlew :composeApp:linkReleaseFrameworkIosArm64` first |
+| No push on simulator | Expected — real device + APNs required |
+| Cannot obtain token | Is GoogleService-Info.plist in the right place? Bundle ID: `com.byzas.pushdemo` |
+| Cannot connect to backend | On real device, update `Platform.kt` → use Mac IP |
+| Signing error | Xcode → Signing & Capabilities → select Team |
 
 ---
 
-<a id="backend-api-dokumantasyonu"></a>
-## Backend API Dokümantasyonu
+<a id="backend-api-documentation"></a>
+## Backend API Documentation
 
 **Base URL:** `http://localhost:8080`  
 **Swagger UI:** http://localhost:8080/swagger-ui/index.html
 
 ### Devices API (`/api/v1/devices`)
 
-#### Cihaz Token Kaydet
+#### Register Device Token
 
-| Method | Endpoint | Açıklama |
-|--------|----------|----------|
-| `POST` | `/api/v1/devices` | FCM token kaydı |
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/v1/devices` | Register an FCM token |
 
 **Request Body:**
 ```json
@@ -384,11 +382,11 @@ notification-test-app/iosApp/
 }
 ```
 
-| Alan | Tip | Zorunlu | Açıklama |
-|------|-----|---------|----------|
-| userId | string | ✓ | Kullanıcı ID |
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| userId | string | ✓ | User ID |
 | token | string | ✓ | FCM device token |
-| platform | string | ✓ | `ANDROID` veya `IOS` |
+| platform | string | ✓ | `ANDROID` or `IOS` |
 
 **Response (201):**
 ```json
@@ -402,11 +400,11 @@ notification-test-app/iosApp/
 }
 ```
 
-#### Cihaz Token Sil
+#### Delete Device Token
 
-| Method | Endpoint | Açıklama |
-|--------|----------|----------|
-| `DELETE` | `/api/v1/devices/{token}` | Token kaydını siler |
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `DELETE` | `/api/v1/devices/{token}` | Removes the token registration |
 
 **Response:** 204 No Content
 
@@ -414,19 +412,19 @@ notification-test-app/iosApp/
 
 ### Notifications API (`/api/v1/notifications`)
 
-#### Bildirim Gönder
+#### Send a Notification
 
-| Method | Endpoint | Açıklama |
-|--------|----------|----------|
-| `POST` | `/api/v1/notifications` | Push/SMS/Email bildirimi gönderir |
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/v1/notifications` | Sends a Push/SMS/Email notification |
 
 **Request Body:**
 ```json
 {
   "channel": "PUSH",
   "recipientId": "user-123",
-  "title": "Başlık",
-  "body": "Mesaj içeriği",
+  "title": "Title",
+  "body": "Message content",
   "imageUrl": "https://example.com/image.png",
   "sound": "default",
   "deepLink": "myapp://orders/123",
@@ -436,16 +434,16 @@ notification-test-app/iosApp/
 }
 ```
 
-| Alan | Tip | Zorunlu | Açıklama |
-|------|-----|---------|----------|
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
 | channel | string | ✓ | `PUSH`, `SMS`, `EMAIL` |
-| recipientId | string | ✓ | Hedef kullanıcı ID |
-| title | string | | Bildirim başlığı |
-| body | string | ✓ | Bildirim metni |
-| imageUrl | string | | Rich push için görsel URL |
-| sound | string | | Ses: `default` = sistem sesi. Özel ses için [aşağıya](#özel-bildirim-sesi) bakın. |
-| deepLink | string | | Tıklanınca açılacak URL |
-| data | object | | Ek key-value verisi |
+| recipientId | string | ✓ | Target user ID |
+| title | string | | Notification title |
+| body | string | ✓ | Notification text |
+| imageUrl | string | | Image URL for rich push |
+| sound | string | | Sound: `default` = system sound. See [below](#custom-notification-sound) for custom sounds. |
+| deepLink | string | | URL to open on tap |
+| data | object | | Additional key-value payload |
 
 **Response (201):**
 ```json
@@ -453,8 +451,8 @@ notification-test-app/iosApp/
   "id": "uuid",
   "channel": "PUSH",
   "recipientId": "user-123",
-  "title": "Başlık",
-  "body": "Mesaj içeriği",
+  "title": "Title",
+  "body": "Message content",
   "imageUrl": "https://...",
   "sound": "default",
   "deepLink": "myapp://orders/123",
@@ -468,100 +466,101 @@ notification-test-app/iosApp/
 }
 ```
 
-#### Bildirim ID ile Sorgula
+#### Get Notification by ID
 
-| Method | Endpoint | Açıklama |
-|--------|----------|----------|
-| `GET` | `/api/v1/notifications/{id}` | Tek bildirim getirir |
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/v1/notifications/{id}` | Returns a single notification |
 
 **Response (200):** NotificationResponseDto
 
-#### Kullanıcıya Göre Bildirimleri Listele
+#### List Notifications by User
 
-| Method | Endpoint | Açıklama |
-|--------|----------|----------|
-| `GET` | `/api/v1/notifications?recipientId=...&page=...&size=...` | Sayfalı liste |
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/v1/notifications?recipientId=...&page=...&size=...` | Paginated list |
 
-| Parametre | Tip | Varsayılan | Açıklama |
-|-----------|-----|------------|----------|
-| recipientId | string | — | Zorunlu |
-| page | int | 0 | Sayfa numarası |
-| size | int | 20 | Sayfa boyutu |
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| recipientId | string | — | Required |
+| page | int | 0 | Page number |
+| size | int | 20 | Page size |
 
-**Response (200):** Spring Page<NotificationResponseDto>
+**Response (200):** Spring `Page<NotificationResponseDto>`
 
 ---
 
-### Özel Bildirim Sesi
+<a id="custom-notification-sound"></a>
+### Custom Notification Sound
 
-`default` yerine kendi ses dosyanızı kullanmak için:
+To use your own sound file instead of `default`:
 
 **Android:**
-1. Ses dosyasını (`.mp3`, `.wav` veya `.ogg`, max ~1MB) şu klasöre koyun:
+1. Place the sound file (`.mp3`, `.wav`, or `.ogg`, max ~1 MB) in:
    ```
    composeApp/src/androidMain/res/raw/
    ```
-2. Dosya adı küçük harf, tire/alt çizgi ile (örn. `siparis_hazir.mp3`)
-3. API'de `sound` alanına **uzantısız** dosya adını yazın:
+2. Use lowercase letters with hyphens/underscores (e.g. `order_ready.mp3`)
+3. Set the `sound` field in the API to the filename **without extension**:
    ```json
-   "sound": "siparis_hazir"
+   "sound": "order_ready"
    ```
 
 **iOS:**
-1. Ses dosyasını (`.caf`, `.aiff`, `.wav`; max ~30 sn) Xcode projesine ekleyin
-2. API'de `sound` alanına dosya adını yazın:
+1. Add the sound file (`.caf`, `.aiff`, `.wav`; max ~30 s) to the Xcode project
+2. Set the `sound` field in the API to the full filename:
    ```json
-   "sound": "siparis_hazir.caf"
+   "sound": "order_ready.caf"
    ```
 
-**Örnek:** `notification_sound.mp3` → Android'de `"sound": "notification_sound"`
+**Example:** `notification_sound.mp3` → Android: `"sound": "notification_sound"`
 
 ---
 
-### Örnek cURL Komutları
+### Example cURL Commands
 
 ```bash
-# Device kaydet
+# Register a device
 curl -X POST http://localhost:8080/api/v1/devices \
   -H "Content-Type: application/json" \
   -d '{"userId":"user-123","token":"fcm-token","platform":"ANDROID"}'
 
-# Bildirim gönder
+# Send a notification
 curl -X POST http://localhost:8080/api/v1/notifications \
   -H "Content-Type: application/json" \
-  -d '{"channel":"PUSH","recipientId":"user-123","title":"Merhaba","body":"Test mesajı","imageUrl":"https://picsum.photos/512/256","sound":"default","deepLink":"myapp://test"}'
+  -d '{"channel":"PUSH","recipientId":"user-123","title":"Hello","body":"Test message","imageUrl":"https://picsum.photos/512/256","sound":"default","deepLink":"myapp://test"}'
 
-# Bildirimleri listele
+# List notifications
 curl "http://localhost:8080/api/v1/notifications?recipientId=user-123&page=0&size=20"
 ```
 
 ---
 
-<a id="konfigurasyon"></a>
-## Konfigürasyon
+<a id="configuration"></a>
+## Configuration
 
 ### Backend (application.yml)
 
-| Env Variable | Default | Açıklama |
-|--------------|---------|----------|
+| Env Variable | Default | Description |
+|--------------|---------|-------------|
 | `DB_HOST` | localhost | PostgreSQL host |
 | `DB_PORT` | 5432 | PostgreSQL port |
-| `DB_NAME` | notification_db | Veritabanı adı |
-| `DB_USERNAME` | notification_user | DB kullanıcı |
-| `DB_PASSWORD` | notification_pass | DB şifre |
+| `DB_NAME` | notification_db | Database name |
+| `DB_USERNAME` | notification_user | DB user |
+| `DB_PASSWORD` | notification_pass | DB password |
 
-### Mobil Uygulama
+### Mobile App
 
-| Platform | Backend URL | Dosya |
-|----------|-------------|-------|
+| Platform | Backend URL | File |
+|----------|-------------|------|
 | Android emulator | `http://10.0.2.2:8080` | `Platform.kt` (androidMain) |
 | iOS simulator | `http://localhost:8080` | `Platform.kt` (iosMain) |
-| Gerçek cihaz | Mac IP veya ngrok | `Platform.kt` → `getBackendBaseUrl()` |
+| Real device | Mac IP or ngrok | `Platform.kt` → `getBackendBaseUrl()` |
 
 ---
 
-## Mimari
+## Architecture
 
 - **Backend:** Hexagonal Architecture, Spring Boot 3, PostgreSQL, FCM
-- **Mobil:** Kotlin Multiplatform, Compose Multiplatform, Firebase Messaging
-- **Rich Push:** imageUrl, sound, deepLink destekli
+- **Mobile:** Kotlin Multiplatform, Compose Multiplatform, Firebase Messaging
+- **Rich Push:** imageUrl, sound, and deepLink support
